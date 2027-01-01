@@ -1,0 +1,54 @@
+name: Windows 1.0.0
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Package desktop game
+        run: node pack.mjs
+      - name: Verify against playtested files and create ZIP
+        run: |
+          $folder = (Resolve-Path 'release/所有人都说了实话').Path
+          $manifest = Get-Content -Raw -Encoding utf8 'windows-1.0.0.json' | ConvertFrom-Json -AsHashtable
+          $files = @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force)
+          if ($files.Count -ne $manifest.Count) { throw "Unexpected file count" }
+          foreach ($file in $files) {
+            $key = [IO.Path]::GetRelativePath($folder, $file.FullName).Replace('\', '/')
+            $actual = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+            if ($actual -ne $manifest[$key]) { throw "Checksum mismatch for $key ($actual)" }
+            Write-Host "OK $key"
+          }
+          $zip = Join-Path $PWD 'TrueWords-1.0.0-Windows-x64.zip'
+          [IO.Compression.ZipFile]::CreateFromDirectory($folder, $zip, [IO.Compression.CompressionLevel]::Optimal, $true, [Text.Encoding]::UTF8)
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+          @(
+            '[浏览器直接游玩](https://rej12996-cyber.github.io/all-told-the-truth/) · [打印推理纸](https://rej12996-cyber.github.io/all-told-the-truth/notebook.html)'
+            ''
+            'Windows 64 位离线版请下载 **TrueWords-1.0.0-Windows-x64.zip**。完整解压后双击「所有人都说了实话.exe」。内含六个案件、终局、上手指南与随身推理册。'
+            ''
+            '网页版和离线版各自保存在本机，进度不互通。Windows 程序未做代码签名。'
+            ''
+            "ZIP SHA-256  $hash"
+          ) | Set-Content -Encoding utf8 'notes.md'
+      - name: Publish verified Windows build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.0.0 TrueWords-1.0.0-Windows-x64.zip --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "所有人都说了实话 1.0.0" --notes-file notes.md
