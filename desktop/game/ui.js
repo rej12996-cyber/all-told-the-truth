@@ -119,22 +119,39 @@ const tabs = [
 const tools = () => ib('FolderOpen', 'slots', '存档与读档') + ib('Settings', 'settings', '偏好设置')
 function header() {
   return `<header>${b(seal + '<span><small>' + vol(N) + '　/　' + C.date + '</small><strong>' + C.title + '</strong></span>', 'shelf', 'brand', 'title="卷宗目录"')}
- <nav>${tabs.map(([k, n, t]) => b(ic(n) + t, 'nav:' + k, view === k ? 'on' : '')).join('')}</nav>
+ <nav>${tabs.map(([k, n, t]) => b(ic(n) + t, 'nav:' + k, view === k ? 'on' : '') + (k === 'field' ? peopleTab() : '')).join('')}</nav>
  <div class="row buttons">${ib('NotebookPen', 'jot', '随手记 · N') + ib('Lightbulb', 'help', '向阿澄求助') + ib('CircleHelp', 'guide', '操作手册') + tools() + ib('House', 'home', '返回标题')}</div></header>`
 }
 function home() {
   return `<main class="home"><div class="rain"></div>
  <section class="titlepage"><div class="eyebrow">${seal} 海汀晚报　·　复核组</div>
  <h1>所有人都<br><span>说了实话<span class="dot">。</span></span></h1>
- <div class="subline"><i></i>一九九三年的江水，十年后才退。 </div>
+ <div class="subline"><i></i>${D ? '一九九三年的江水，十年后才退。' : '十六户险失新房。来认错的，住在第一户。'} </div>
  <div class="startlist">${b((D ? '继续调查' : '开始调查') + ic('ArrowRight'), D ? 'resume' : 'new', 'start')}${D ? b('卷宗目录', 'shelf') + b('重新开始', 'reset') : ''}${b('读取存档', 'slots') + b('操作手册', 'guide') + b('偏好设置', 'settings')}</div></section>
- <footer>海汀市　/　2003 年<span>独立推理游戏　　1.0</span></footer></main>`
+ <footer>海汀市　/　2003 年<span>独立推理游戏　　1.1</span></footer></main>`
 }
 function intro() {
-  return `<main class="story"><div class="cover">${art(N)}<div>${vol(N)}　/　2003.${C.date}<h1>${C.title}</h1>${C.site}</div></div><article class="scroll">
- <div class="eyebrow">海汀晚报　　/　　采访手记　${pad(N)}</div>
- ${C.intro.map((p) => '<p>' + p + '</p>').join('')}<div class="ask">${C.request}</div>
- <div class="row spread">${b(ic('ArrowLeft') + ' 目录', 'shelf', 'plain')}${b('走进现场 ' + ic('ArrowRight'), 'nav:field', 'primary')}</div></article></main>`
+  return `<main class="story briefing"><div class="cover">${art(N)}<div>
+ ${N === 1 ? confession() : ''}
+ <div>${vol(N)}　/　2003.${C.date}<h1>${C.title}</h1>${C.site}</div>
+ ${b(
+   ic('Users') +
+     ' 人物档案　' +
+     cast
+       .map((i) => C.people[i][0])
+       .slice(0, 3)
+       .join('、') +
+     (cast.length > 3 ? ' 等' : '') +
+     ic('ChevronRight'),
+   'nav:people',
+   'coverPeople',
+ )}
+ </div></div><article class="scroll">
+ <div class="eyebrow">海汀晚报　/　复核记者 · 纪岑<span>案情　${pad(N)}</span></div>
+ <h2>${C.headline}</h2><div class="mission"><strong>调查目标</strong><span>${C.request}</span></div>
+ ${C.intro.map((p) => '<p>' + p + '</p>').join('')}
+ ${initialQuestions()}
+ <div class="row spread gofield">${b(ic('ArrowLeft') + ' 目录', 'shelf', 'plain')}${b('走进现场 ' + ic('ArrowRight'), 'nav:field', 'primary')}</div></article></main>`
 }
 function shelf() {
   return `<main class="shelf scroll"><section><div class="row spread"><div class="eyebrow">${seal} 海汀晚报　/　合订本</div>${b(ic('ArrowLeft') + ' 返回标题', 'home', 'outline')}</div><h1>卷宗目录</h1><div class="volumes">${Object.values(
@@ -200,6 +217,10 @@ function menuPop() {
           [
             '走访现场',
             '点地图上的地点，再点右栏中的记录、物证或证词。红点表示有新材料。读到新线索后，旧地点可能开放追问。点标题可换卷。',
+          ],
+          [
+            '人物档案',
+            '点顶部「人物」或按 R。名单随谈话和原件更新。点击人物即可约访、追问或重读。私下交谈记在人物页，交稿引用正式归档的材料。',
           ],
           ['证词簿', '查找原话、记边注或标星。把两份材料放进对照栏，逐句比读。旧卷可以随时重访。'],
           [
@@ -269,7 +290,9 @@ function confirmBox(t, msg, action) {
   openPop('confirm', t, msg, action)
 }
 function renderPop() {
-  $('#overlay').innerHTML = popup ? menuPop() || fieldPop() || simPop() || boardPop() || pressPop() || '' : ''
+  $('#overlay').innerHTML = popup
+    ? menuPop() || interviewPop() || fieldPop() || simPop() || boardPop() || pressPop() || ''
+    : ''
 }
 function closePop() {
   popup = ''
@@ -280,7 +303,11 @@ function render(keep = false) {
   const sc = keep ? all('[data-scroll]').map((e) => [e.dataset.scroll, e.scrollTop, e.scrollLeft]) : []
   document.documentElement.style.setProperty('--body', 16 + prefs.font * 2 + 'px')
   const full = { home, intro, shelf, recap, ending }
-  const fn = { field, book, sim, board, press }
+  if (J) {
+    cast = Logic.roster(C, J)
+    if (!cast.includes(P.person)) P.person = cast[0]
+  }
+  const fn = { field, people, book, sim, board, press }
   $('#app').innerHTML = full[view] ? full[view]() : header() + '<main class="desk">' + fn[view]() + '</main>'
   for (let [id, x, y] of sc) {
     let el = $('[data-scroll="' + id + '"]')
@@ -306,5 +333,5 @@ function enter(i, k) {
   D.current = +i
   setContext()
   state = {}
-  go(k || (!J.seen.length ? 'intro' : 'field'))
+  go(k || (!(J.seen.length || J.asked?.length) ? 'intro' : 'field'))
 }

@@ -1,7 +1,7 @@
 {
   "name": "all-told-the-truth",
   "productName": "所有人都说了实话",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -9,6 +9,7 @@
     "test": "node tests/check.cjs",
     "pack": "node pack.mjs",
     "test:release": "node tests/play.cjs && node tests/play.cjs --trace",
+    "test:people": "node tests/people.cjs",
     "test:layout": "node tests/layout.cjs",
     "blind": "node tests/blind.cjs",
     "format": "prettier --write game/*.js game/*.css game/cases/*.js *.cjs *.mjs tests/*.cjs"

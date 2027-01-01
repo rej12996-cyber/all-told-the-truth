@@ -100,7 +100,7 @@ function action(a, v, z) {
       render()
       break
     default:
-      fieldAct(a, v, z) || boardAct(a, v, z) || simAct(a, v, z) || pressAct(a, v, z)
+      peopleAct(a, v) || fieldAct(a, v, z) || boardAct(a, v, z) || simAct(a, v, z) || pressAct(a, v, z)
   }
   if (view === 'book' && !popup && $('#search')) searchRows(state.find)
   if (D && view !== 'home') save()
@@ -161,7 +161,23 @@ document.addEventListener('keydown', (ev) => {
     return
   }
   if (el.matches('input,textarea,select') || popup) return
-  if (ev.key.toLowerCase() === 'n' && tabs.some(([k]) => view === k) && !ev.ctrlKey && !ev.metaKey) {
+  if (
+    ev.key.toLowerCase() === 'r' &&
+    (view === 'intro' || tabs.some(([k]) => view === k)) &&
+    !ev.ctrlKey &&
+    !ev.metaKey &&
+    !ev.altKey
+  ) {
+    ev.preventDefault()
+    go('people')
+    return
+  }
+  if (
+    ev.key.toLowerCase() === 'n' &&
+    (view === 'people' || tabs.some(([k]) => view === k)) &&
+    !ev.ctrlKey &&
+    !ev.metaKey
+  ) {
     ev.preventDefault()
     action('jot')
     $('#jot').focus()

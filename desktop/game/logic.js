@@ -9,7 +9,7 @@ const Logic = {
       events: [],
       clock: 0,
       end: 0,
-      person: 0,
+      person: c.openPeople?.[0] ?? 0,
       place: 0,
       focus: null,
       lab: {},
@@ -21,6 +21,8 @@ const Logic = {
   journal(c) {
     return {
       seen: [],
+      asked: [],
+      introduced: [],
       marks: [],
       remarks: {},
       pick: [],
@@ -44,7 +46,31 @@ const Logic = {
     }
   },
   available(j, e) {
-    return (e.after || []).every((x) => j.seen.includes(x))
+    return (
+      (e.after || []).every((x) => j.seen.includes(x)) && (e.needs || []).every((n) => j.asked?.includes(n))
+    )
+  },
+  // Kept independent of clue availability. Reading a name or actually speaking
+  // to someone reveals them. Merely visiting a room never does.
+  roster(c, j) {
+    const ids = new Set(c.openPeople || [0])
+    function mention(text) {
+      c.people.forEach(([name], i) => {
+        if (text.includes(name)) ids.add(i)
+      })
+    }
+    for (const id of j.seen) {
+      const e = c.clues.find((x) => x.id === id)
+      if (e) mention([e.source, e.title, e.text, e.note].join(' '))
+    }
+    for (const n of j.asked || []) {
+      const e = c.leads?.[n]
+      if (e) mention([e.speaker, e.question, e.reply].join(' '))
+    }
+    // Never orphan a timeline created before individual introductions existed.
+    for (const p of j.plans) for (const ev of p.events) ids.add(ev.who)
+    if (j.done) c.people.forEach((_, i) => ids.add(i))
+    return Array.from(ids)
   },
   shortest(c, a, b) {
     const cost = c.places.map(() => Infinity),

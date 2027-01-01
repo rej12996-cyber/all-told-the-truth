@@ -31,6 +31,19 @@ function stepTime(s) {
   P.clock = Math.max(0, Math.min(maxT(), s))
   P.end = Math.min(maxT(), P.clock + Math.max(0, d))
 }
+const castOptions = () =>
+  cast
+    .map(
+      (i) =>
+        '<option value="' +
+        i +
+        '" ' +
+        (P.person === i ? 'selected' : '') +
+        '>' +
+        C.people[i][0] +
+        '</option>',
+    )
+    .join('')
 function sim() {
   const mode = mapMode(),
     at = P.place,
@@ -49,23 +62,24 @@ function sim() {
  <div class="scale"><input type="range" min="0" max="${maxT()}" step="1" value="${P.clock}" aria-label="现场时刻" id="clock">
  <div class="row spread">${Array.from({ length: 6 }, (_, i) => '<span>' + stamp((i * maxT()) / 5).slice(0, 5) + '</span>').join('')}</div></div>
  <div class="tracks">${C.people
-   .map(
-     ([name], i) =>
-       '<div class="track"><label>' +
-       name +
-       '</label>' +
-       P.events
-         .filter((e) => e.who === i)
-         .map((e) =>
-           b(
-             '',
-             'edit:' + e.id,
-             'tick ' + (P.focus === e.id ? 'primary' : ''),
-             `style="left:${(100 * e.t) / maxT()}%;width:${(100 * (e.end - e.t)) / maxT()}%" title="${eventName(e)}"`,
-           ),
-         )
-         .join('') +
-       '</div>',
+   .map(([name], i) =>
+     !cast.includes(i)
+       ? ''
+       : '<div class="track"><label>' +
+         name +
+         '</label>' +
+         P.events
+           .filter((e) => e.who === i)
+           .map((e) =>
+             b(
+               '',
+               'edit:' + e.id,
+               'tick ' + (P.focus === e.id ? 'primary' : ''),
+               `style="left:${(100 * e.t) / maxT()}%;width:${(100 * (e.end - e.t)) / maxT()}%" title="${eventName(e)}"`,
+             ),
+           )
+           .join('') +
+         '</div>',
    )
    .join('')}<i id="needle" style="left:${(P.clock * 100) / maxT()}%"></i></div></div>
  </section>
@@ -77,15 +91,9 @@ function sim() {
        ? `<h2>试走路线</h2><p>在图上依次选择起点和途经点，按最短通路展开。仅计算常态行时，遇封路另查。${N === 5 ? '可在试验纸测算蓝桥。' : ''}</p>
  <strong>${trip.path.map((i) => C.places[i][0]).join(' → ') || '点地图选择起点'}</strong><p>至少 ${lengthText(Math.round(trip.min * 60))}<br>此刻出发　${stamp(P.clock + trip.min * 60)} 抵达</p>
  <div class="row">${b('退一步', 'unroute', 'outline') + b('清空', 'routeclear', 'outline') + (r.length > 1 ? b('记入轨迹', 'makeTrip', 'primary') : '')}</div>
- <p>当前人物　<select data-value="person">${opts(
-   C.people.map((x) => x[0]),
-   P.person,
- )}</select></p>`
-       : `<div class="eyebrow">关键复原　/　${P.focus ? '已选记录' : '待选择'}</div><p>${C.replay.label}</p>
- <div class="formgrid"><label>人物<select data-value="person">${opts(
-   C.people.map((p) => p[0]),
-   P.person,
- )}</select></label>
+ <p>当前人物　<select data-value="person">${castOptions()}</select></p>`
+       : `<div class="eyebrow">关键复原　/　${P.focus ? '已选记录' : '待选择'}</div><p>${replayTask()}</p>
+ <div class="formgrid"><label>人物<select data-value="person">${castOptions()}</select></label>
  <label>地点<select data-value="place">${opts(
    C.places.map((p) => p[0]),
    at,

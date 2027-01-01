@@ -18,19 +18,19 @@ function press() {
     ans = P.answers[i],
     ev = focusEv()
   return `<div class="catalog draft"><div class="index"><div class="row spread"><h2>交稿</h2>${branch()}</div>
- <div class="scroll list" data-scroll="qs">${C.issues.map((q, k) => b('<small>论点 ' + pad(k + 1) + '　/　' + P.answers[k].refs.length + ' 份引证　' + (P.answers[k].choice != null ? '已作答' : '待拟') + '</small><div>' + q.q + '</div>', 'question:' + k, k === i ? 'sel' : '')).join('')}
+ <div class="scroll list" data-scroll="qs">${C.issues.map((q, k) => b('<small>论点 ' + pad(k + 1) + '　/　' + P.answers[k].refs.length + ' 份引证　' + (P.answers[k].choice != null ? '已作答' : '待拟') + '</small><div>' + redact(q.q) + '</div>', 'question:' + k, k === i ? 'sel' : '')).join('')}
  ${b('<small>最后一项</small><div>关键复原　' + (ev ? '已选取' : '待放置') + '</div>', 'question:' + C.issues.length, i === C.issues.length ? 'sel' : '')}</div>
  ${J.done ? b('刊发记录 ' + ic('BookOpen'), 'nav:recap', 'paperbtn') : b(ic('Send') + '整稿送审', 'submit', 'primary')}</div>
  <section class="paper scroll bookpage" data-scroll="draft${i}">
  ${
    x
      ? `<div class="eyebrow">论点 ${pad(i + 1)} / ${pad(C.issues.length)}　　${N === 7 ? '更正启事' : '复核报道'}</div>
- <h2>${x.q}</h2><div class="options">${x.options.map((t, k) => b('<span>' + String.fromCharCode(65 + k) + '</span>' + t, 'answer:' + k, ans.choice === k ? 'checked' : '')).join('')}</div>
+ <h2>${redact(x.q)}</h2><div class="options">${x.options.map((t, k) => b('<span>' + String.fromCharCode(65 + k) + '</span>' + redact(t), 'answer:' + k, ans.choice === k ? 'checked' : '')).join('')}</div>
  ${displayTrace(i, ans)}<div class="division">引用依据　${ans.refs.length} ${b(ic('Plus') + '从证词簿选取', 'refs', 'outline')}</div>
  <p class="fine">可沿用前问结论。每问至少引两份，足以证明本问即可，最多额外附两份旁证。顺序不限。</p>
  ${ans.refs.map((id) => '<div class="cited">' + b(rowE(clue(id)), 'readclue:' + id, 'plain') + ib('X', 'cite:' + id, '移除依据') + '</div>').join('')}
  <div class="row spread lower">${J.tries && J.hints === 4 ? b('索取一组引证', 'reveal', 'plain') : '<span></span>'}${b('下一项 ' + ic('ArrowRight'), 'question:' + (i + 1), 'primary')}</div>`
-     : `<div class="eyebrow">关键复原</div><h2>${C.replay.label}</h2><p>在时空推演页选人物、地点、起止时刻，点「标为关键」。也可点击已有轨迹旁的靶心。</p><div class="ask">${ev ? eventName(ev) : '还没有选定关键记录'}</div><div class="row wrap">${b('前往时空推演', 'nav:sim', 'outline') + b(ic('Send') + '整稿送审', 'submit', 'primary')}</div>`
+     : `<div class="eyebrow">关键复原</div><h2>${replayTask()}</h2><p>在时空推演页选人物、地点、起止时刻，点「标为关键」。也可点击已有轨迹旁的靶心。</p><div class="ask">${ev ? eventName(ev) : '还没有选定关键记录'}</div><div class="row wrap">${b('前往时空推演', 'nav:sim', 'outline') + b(ic('Send') + '整稿送审', 'submit', 'primary')}</div>`
  }
  </section></div>`
 }
@@ -156,7 +156,7 @@ function recap() {
  <article class="scroll"><div class="eyebrow">复核手记　　/　　${vol(N)}　结案</div>
  ${C.truth.map((t) => '<p>' + t + '</p>').join('')}<div class="division">全过程复盘</div>
  ${C.issues.map((x, i) => `<details><summary>${pad(i + 1)}　${x.options[x.answer]}</summary><p>${x.why}</p>${J.printed.answers[i].refs.map((id) => b(clue(id).title, 'readclue:' + id, 'tag')).join('')}</details>`).join('')}
- <p>${C.outro}</p><div class="row spread">${b('回看现场', 'nav:field', 'outline') + act(N < 7 ? '启封下一卷' : '去排字房', N < 7 ? 'case:' + (N + 1) : 'ending')}</div></article></main>`
+ <p>${C.outro}</p>${C.postscript && spoken(6) ? '<p>' + C.postscript + '</p>' : ''}<div class="row spread">${b('回看现场', 'nav:field', 'outline') + act(N < 7 ? '启封下一卷' : '去排字房', N < 7 ? 'case:' + (N + 1) : 'ending')}</div></article></main>`
 }
 function ending() {
   return `<main class="story"><div class="cover">${art(8)}<div>2003.11.12　　晨<h1>明日见报</h1>海汀晚报　·　终刊校样</div></div>

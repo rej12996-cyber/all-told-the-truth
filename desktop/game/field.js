@@ -106,7 +106,7 @@ function field() {
     counts = group.filter((e) => !ready(e))
   return `<div class="split">
  <section class="land">
- <div class="dispatch">${art(N)}<div><div class="eyebrow">2003.${C.date}　　${C.site}</div><h2>${C.subtitle}</h2><p>${C.request}</p></div>${ib('BookOpen', 'nav:intro', '重读开篇')}</div>
+ <div class="dispatch">${art(N)}<div><div class="eyebrow">2003.${C.date}　　${C.site}</div><h2>${C.headline}</h2><p><strong>目标　</strong>${C.request}</p></div>${b(ic('BookOpen') + '案情', 'nav:intro', 'icon reread', 'title="重读案情与目标"')}</div>
  <div class="maparea"><div class="row spread mapbar">${modeTabs([
    ['walk', 'MapPin', '走访'],
    ['sight', 'Eye', '视线'],
@@ -115,7 +115,7 @@ function field() {
  <div class="legend row">${f ? '<i></i>无遮挡 <i class="bad"></i>受阻　　只计墙体' : '<em></em>可调查　　<i></i>通行路线　　<i class="heavy"></i>挡墙'}<span>${J.seen.length} / ${C.clues.length} 件已归档</span></div></div>
  </section>
  <aside class="paper scroll walk" data-scroll="site${N}-${i}">
- <div class="eyebrow">驻足　/　${pad(i + 1)}　　 ${where[4]}</div><h2>${where[0]}</h2><p>${where[3]}</p>
+ <div class="eyebrow">驻足　/　${pad(i + 1)}　　 ${where[4]}</div><h2>${where[0]}</h2><p>${redact(where[3])}</p>
  ${
    f
      ? sightInfo(i)
@@ -127,7 +127,7 @@ function field() {
        '<div>' +
          mini(e) +
          ' ' +
-         e.source +
+         redact(e.source) +
          '</div><strong>' +
          e.title +
          '</strong>' +
@@ -138,7 +138,7 @@ function field() {
    )
    .join('')}
  ${counts.length ? '<div class="later">' + ic('LockKeyhole') + ' 另有 ' + counts.length + ' 处待追查，取得相关材料后开放。</div>' : ''}
- ${N === 1 && J.seen.length < 5 ? '<p class="tip">阿澄的便笺<br>先点开一份材料。想想这句话证明了什么，再把自己的猜想写在边注里。</p>' : ''}`
+ ${N === 1 && J.seen.length < 5 ? '<p class="tip">阿澄的便笺<br>想先问人，就点上方「人物」。我也去打听打听，谁见过祝平进出。</p>' : ''}`
  }
  </aside></div>`
 }
@@ -168,6 +168,8 @@ function fieldPop() {
     return modal(
       '采访袋　/　' + C.title,
       proofText(e) +
+        additions(args[1] || []) +
+        followups(e) +
         clueActions(e) +
         (J.pick.length === 2 ? b('并排阅读 ' + ic('ArrowRight'), 'pair', 'primary') : '') +
         (view === 'field' ? b('收好材料', 'close', 'primary right') : ''),
@@ -204,31 +206,18 @@ function book() {
       (filter === '原话' && ['追问', '证词'].includes(x.kind)) ||
       filter === x.kind,
   )
-  let p = C.people[state.bio || 0]
   return `<div class="catalog"><div class="index"><div class="row spread"><h2>证词簿</h2><small>${J.seen.length} / ${C.clues.length}</small></div>
- <div class="row modes wrap">${['全部', '原话', '记录', '物证', '勘验', '星标', '人物'].map((t) => b(t, 'filter:' + t, t === filter ? 'active' : '')).join('')}</div>
- ${filter === '人物' ? '' : '<label class="search">' + ic('Search') + '<input id="search" placeholder="搜索原话、姓名和边注" value="' + esc(state.find) + '"></label>'}
- <div class="scroll list" data-scroll="book">${filter === '人物' ? C.people.map(([name, job], i) => b('<strong>' + name + '</strong>　' + job, 'bio:' + i, p[0] === name ? 'sel' : '')).join('') : filtered.map((x) => b(rowE(x) + '<small>' + x.time + '　' + x.source + '</small>', 'file:' + x.id, e === x ? 'sel' : '', 'data-find="' + esc([x.title, x.text, x.source, x.time, x.note, J.remarks[x.id]].join(' ').toLowerCase()) + '"')).join('') || '<p>本栏尚无材料。</p>'}</div>
+ <div class="row modes wrap">${['全部', '原话', '记录', '物证', '勘验', '星标'].map((t) => b(t, 'filter:' + t, t === filter ? 'active' : '')).join('')}</div>
+ ${'<label class="search">' + ic('Search') + '<input id="search" placeholder="搜索原话、姓名和边注" value="' + esc(state.find) + '"></label>'}
+ <div class="scroll list" data-scroll="book">${filtered.map((x) => b(rowE(x) + '<small>' + x.time + '　' + x.source + '</small>', 'file:' + x.id, e === x ? 'sel' : '', 'data-find="' + esc([x.title, x.text, x.source, x.time, x.note, J.remarks[x.id]].join(' ').toLowerCase()) + '"')).join('') || '<p>本栏尚无材料。</p>'}</div>
  ${b(ic('Files') + '并排阅读　' + J.pick.length + ' / 2', 'pair', 'primary', J.pick.length < 2 ? 'disabled' : '')}</div>
  <section class="paper scroll bookpage">${
-   filter === '人物'
-     ? '<div class="eyebrow">采访对象　/　' +
-       p[1] +
-       '</div><h1>' +
-       p[0] +
-       '</h1><p>' +
-       p[2] +
-       '</p><div class="division">已收录的原话</div>' +
-       allFiles
-         .filter((x) => x.source === p[0])
-         .map((x) => proofText(x) + clueActions(x))
-         .join('')
-     : e
-       ? proofText(e) +
-         clueActions(e) +
-         '<div class="division">对照栏</div>' +
-         J.pick.map((id) => b(clue(id).title + ' ×', 'compare:' + id, 'tag')).join('')
-       : '<h2>还没有找到材料</h2>' + act('先去走访', 'nav:field')
+   e
+     ? proofText(e) +
+       clueActions(e) +
+       '<div class="division">对照栏</div>' +
+       J.pick.map((id) => b(clue(id).title + ' ×', 'compare:' + id, 'tag')).join('')
+     : '<h2>还没有找到材料</h2>' + act('先去走访', 'nav:field')
  }</section>
  </div>`
 }
@@ -272,13 +261,18 @@ function fieldAct(a, v) {
         )
         break
       }
+      const before = cast
       if (!seen(v)) {
         const count = C.clues.filter(ready).length
         J.seen.push(v)
         if (C.clues.filter(ready).length > count) toast('有新的调查内容了，请留意地图红点')
       }
       render(true)
-      openPop('clue', v)
+      openPop(
+        'clue',
+        v,
+        cast.filter((i) => !before.includes(i)),
+      )
       break
     }
     case 'recover':
@@ -319,10 +313,6 @@ function fieldAct(a, v) {
       break
     case 'file':
       state.file = v
-      render(true)
-      break
-    case 'bio':
-      state.bio = +v
       render(true)
       break
     default:
