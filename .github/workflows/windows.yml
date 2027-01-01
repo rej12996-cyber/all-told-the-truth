@@ -1,12 +1,16 @@
 name: Windows 1.1.0
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/release-1.1.0.md']
 
 permissions:
   contents: write
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'e7608695c437325cb23b11f0cee7a806f688ab10')
     runs-on: windows-2025
     timeout-minutes: 15
     defaults:
