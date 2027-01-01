@@ -1,0 +1,26 @@
+{
+  "name": "all-told-the-truth",
+  "productName": "所有人都说了实话",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/check.cjs",
+    "pack": "node pack.mjs",
+    "test:release": "node tests/play.cjs && node tests/play.cjs --trace",
+    "test:layout": "node tests/layout.cjs",
+    "blind": "node tests/blind.cjs",
+    "format": "prettier --write game/*.js game/*.css game/cases/*.js *.cjs *.mjs tests/*.cjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "electron": "45.8.3",
+    "playwright-core": "1.66.1",
+    "rcedit": "4.0.1",
+    "pngjs": "7.0.0",
+    "png-to-ico": "3.0.2",
+    "prettier": "3.10.3"
+  }
+}
+
