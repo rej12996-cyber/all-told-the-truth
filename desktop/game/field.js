@@ -129,7 +129,7 @@ function field() {
          ' ' +
          redact(e.source) +
          '</div><strong>' +
-         e.title +
+         redact(e.title) +
          '</strong>' +
          (seen(e.id) ? ic('Check') : ic('ArrowUpRight')),
        'readclue:' + e.id,
@@ -138,15 +138,49 @@ function field() {
    )
    .join('')}
  ${counts.length ? '<div class="later">' + ic('LockKeyhole') + ' 另有 ' + counts.length + ' 处待追查，取得相关材料后开放。</div>' : ''}
- ${N === 1 && J.seen.length < 5 ? '<p class="tip">阿澄的便笺<br>想先问人，就点上方「人物」。我也去打听打听，谁见过祝平进出。</p>' : ''}`
+ ${N === 1 && J.seen.length < 5 ? '<p class="tip">阿澄的便笺<br>四张照片我都搁在喜宴厅了。你看完了，咱们找个地方，把它们按先后顺序摆一摆。</p>' : ''}`
  }
  </aside></div>`
+}
+function weddingPhoto(e) {
+  if (N !== 1 || !/^shot[A-D]$/.test(e.id)) return ''
+  return (
+    '<button type="button" aria-pressed="false" data-a="zoomPrint" title="点按放大或还原" aria-label="放大或还原 ' +
+    esc(e.title) +
+    '" class="weddingPrint photo' +
+    e.id.at(-1) +
+    '"></button>'
+  )
+}
+function photoShelf(e) {
+  if (N !== 1 || !(e.id === 'proofs' || /^shot[A-D]$/.test(e.id))) return ''
+  const letters = ['A', 'B', 'C', 'D']
+  return (
+    '<div class="photoShelf">' +
+    letters
+      .map((k) =>
+        b(
+          '<span class="weddingPrint photo' +
+            k +
+            '"></span><small>' +
+            k +
+            (seen('shot' + k) ? '　✓' : '') +
+            '</small>',
+          'readclue:shot' + k,
+          e.id === 'shot' + k ? 'focused' : '',
+          'aria-label="翻看照片 ' + k + '"',
+        ),
+      )
+      .join('') +
+    '</div>' +
+    (letters.every((k) => seen('shot' + k)) ? b(ic('Layers') + ' 排列照片', 'sortShots', 'outline') : '')
+  )
 }
 function proofText(e) {
   let quote = ['证词', '追问'].includes(e.kind)
   return `<article class="original"><div class="row spread">${mini(e)}<span>${e.time}</span></div>
  <h2>${e.title}</h2><div class="byline">${ic(quote ? 'User' : 'MapPin')}${e.source}　·　${C.places[e.at][0]}</div>
- <div class="originaltext ${quote ? 'quote' : ''}">${esc(e.text)}</div>
+ ${weddingPhoto(e)}<div class="originaltext ${quote ? 'quote' : ''}">${esc(e.text)}</div>
  ${e.note ? '<div class="asideNote">随记　' + esc(e.note) + '</div>' : ''}
  ${J.remarks[e.id] ? '<div class="asideNote mine">我的推断　' + esc(J.remarks[e.id]) + '</div>' : ''}</article>`
 }
@@ -168,6 +202,7 @@ function fieldPop() {
     return modal(
       '采访袋　/　' + C.title,
       proofText(e) +
+        photoShelf(e) +
         additions(args[1] || []) +
         followups(e) +
         clueActions(e) +
@@ -245,6 +280,10 @@ function fieldAct(a, v) {
     case 'mode':
       state.mode = v
       render()
+      break
+    case 'sortShots':
+      go('sim')
+      openPop('lab')
       break
     case 'readclue': {
       const e = clue(v)

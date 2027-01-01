@@ -20,6 +20,7 @@ const Logic = {
   },
   journal(c) {
     return {
+      ...(c.storyId ? { storyId: c.storyId } : {}),
       seen: [],
       asked: [],
       introduced: [],
@@ -45,6 +46,20 @@ const Logic = {
       ending: '',
     }
   },
+  // The original first case had no storyId. Its indices and even some clue
+  // IDs mean different things in the replacement. Never merge the journals.
+  migrate(data, c = window.CASES[1]) {
+    const old = data?.cases?.[1]
+    if (!old || !c?.storyId || old.storyId) return data
+    const first = Logic.journal(c)
+    // The survey record belongs to the finale in both editions.
+    if (old.seen.includes('x')) first.seen.push('x')
+    return {
+      ...data,
+      cases: { ...data.cases, 1: first },
+      legacyFirst: { journal: old, notify: true, showIntro: true },
+    }
+  },
   available(j, e) {
     return (
       (e.after || []).every((x) => j.seen.includes(x)) && (e.needs || []).every((n) => j.asked?.includes(n))
@@ -59,6 +74,7 @@ const Logic = {
         if (text.includes(name)) ids.add(i)
       })
     }
+    if (c.storyId === 'wedding' && j.readPlaceCard) mention('方建国')
     for (const id of j.seen) {
       const e = c.clues.find((x) => x.id === id)
       if (e) mention([e.source, e.title, e.text, e.note].join(' '))

@@ -14,12 +14,11 @@ const toInterview = (i) => C.clues.filter((e) => ready(e) && !seen(e.id) && e.so
 function redact(text) {
   for (const [i, [name, job]] of C.people.entries())
     if (!cast.includes(i)) text = text.replaceAll(name, job.split(' · ')[0])
-  if (N === 1 && !cast.includes(2)) text = text.replaceAll('戚', '某')
   return text
 }
 function replayTask() {
   if (J.done) return C.replay.label
-  if (N === 1 && !seen('needle')) return '找出导致红线偏移的关键动作，标出当时的人、地点与时刻。'
+  if (N === 1 && !seen('scope')) return '标出坠楼的地点、时间和当时在场的关键人物。'
   if (N === 7 && !seen('party')) return '还原十二人离开西岸的那一刻，标出相关操作人所在的位置。'
   return C.replay.label
 }
@@ -32,13 +31,13 @@ function peopleTab() {
     'title="人物档案 · R"',
   )
 }
-function confession() {
-  const back = state.reverse ?? !!spoken(1)
+function placeCard() {
+  const back = state.reverse ?? false
   return b(
     '<span>' +
-      (back ? '铅笔字　/　背面' : '认错书　/　祝平') +
+      (back ? '主桌　/　背面' : '春江饭店　·　主桌') +
       '</span><strong>' +
-      (back ? '爸爸，明天我还住几〇几？' : '昨晚那张图，是我亲手印的。') +
+      (back ? '方建国' : '女 方 父 亲') +
       '</strong><small>' +
       ic('RotateCcw') +
       (back ? '翻回正面' : '翻看背面') +
@@ -49,7 +48,17 @@ function confession() {
   )
 }
 function initialQuestions() {
-  if (N === 1) return '<div class="openingTalk">' + [0, 1].map((n) => askButton(n)).join('') + '</div>'
+  if (N === 1)
+    return (
+      '<div class="openingTalk">' +
+      [0, 1].map((n) => askButton(n)).join('') +
+      b(
+        '<span>' + ic('Camera') + ' 看照片</span><strong>打开阿澄送来的相片袋</strong>' + ic('ChevronRight'),
+        'visit:proofs',
+        'askLine',
+      ) +
+      '</div>'
+    )
   const list = C.firstQuestions
     .map(([id, question]) => {
       const e = clue(id)
@@ -228,8 +237,11 @@ function interviewPop() {
 function peopleAct(a, v) {
   switch (a) {
     case 'turnNote': {
-      state.reverse = !(state.reverse ?? spoken(1))
-      $('.confession').outerHTML = confession()
+      state.reverse = !state.reverse
+      if (state.reverse && !J.readPlaceCard) {
+        J.readPlaceCard = true
+        render(true)
+      } else $('.confession').outerHTML = placeCard()
       $('.confession').focus({ preventScroll: true })
       return true
     }
@@ -238,7 +250,6 @@ function peopleAct(a, v) {
       if (!availableQuestions().includes(n)) return true
       const before = cast
       if (!spoken(n)) (J.asked ??= []).push(n)
-      if (N === 1 && n === 1 && state.views?.intro) state.views.intro.reverse = true
       closePop()
       render(true)
       openPop(

@@ -1,16 +1,16 @@
-name: Windows 1.1.0
+name: Windows 1.2.0
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/release-1.1.0.md']
+    paths: ['desktop/release-1.2.0.md']
 
 permissions:
   contents: write
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'e7608695c437325cb23b11f0cee7a806f688ab10')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '3c96fc7e495f282c1911b7a222c3fa9a8ebb0578')
     runs-on: windows-2025
     timeout-minutes: 15
     defaults:
@@ -31,7 +31,7 @@ jobs:
       - name: Verify against playtested files and create ZIP
         run: |
           $folder = (Resolve-Path 'release/所有人都说了实话').Path
-          $manifest = Get-Content -Raw -Encoding utf8 'windows-1.1.0.json' | ConvertFrom-Json -AsHashtable
+          $manifest = Get-Content -Raw -Encoding utf8 'windows-1.2.0.json' | ConvertFrom-Json -AsHashtable
           $files = @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force)
           if ($files.Count -ne $manifest.Count) { throw "Unexpected file count" }
           foreach ($file in $files) {
@@ -40,15 +40,15 @@ jobs:
             if ($actual -ne $manifest[$key]) { throw "Checksum mismatch for $key ($actual)" }
             Write-Host "OK $key"
           }
-          $zip = Join-Path $PWD 'TrueWords-1.1.0-Windows-x64.zip'
+          $zip = Join-Path $PWD 'TrueWords-1.2.0-Windows-x64.zip'
           [IO.Compression.ZipFile]::CreateFromDirectory($folder, $zip, [IO.Compression.CompressionLevel]::Optimal, $true, [Text.Encoding]::UTF8)
           $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
           @(
             '[浏览器直接游玩](https://rej12996-cyber.github.io/all-told-the-truth/) · [打印推理纸](https://rej12996-cyber.github.io/all-told-the-truth/notebook.html)'
             ''
-            '七卷都有案情和调查目标。首案可翻看认错书，直接选择问谁。人物按走访和阅读进度入册，新增 31 段可选追问。旧存档可继续使用，点走访现场的「案情」即可重读开篇。'
+            '第一卷换成了《主桌加一位》。新郎在婚宴上坠楼身亡。新娘承认推过他，却来报社找一张他后来敬茶的照片。翻一翻桌牌，问问母女二人，或从四张散开的相片开始查。后续卷宗保留原有进度，《一寸红》的旧笔记可在「存档与读档」里查看。'
             ''
-            'Windows 64 位离线版请下载 **TrueWords-1.1.0-Windows-x64.zip**。完整解压后双击「所有人都说了实话.exe」。内含六个案件、终局、上手指南与随身推理册。'
+            'Windows 64 位离线版请下载 **TrueWords-1.2.0-Windows-x64.zip**。完整解压后双击「所有人都说了实话.exe」。内含六个案件、终局、上手指南与随身推理册。'
             ''
             '网页版和离线版各自保存在本机，进度不互通。Windows 程序未做代码签名。'
             ''
@@ -57,4 +57,4 @@ jobs:
       - name: Publish verified Windows build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create v1.1.0 TrueWords-1.1.0-Windows-x64.zip --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "所有人都说了实话 1.1.0" --notes-file notes.md
+        run: gh release create v1.2.0 TrueWords-1.2.0-Windows-x64.zip --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "所有人都说了实话 1.2.0" --notes-file notes.md

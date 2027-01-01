@@ -42,6 +42,9 @@ function action(a, v, z) {
       D.ending = v === 'again' ? '' : v
       render()
       break
+    case 'oldNotes':
+      if (D?.legacyFirst) openPop(a, v)
+      break
     case 'jot':
     case 'otherNotes':
     case 'settings':
@@ -107,6 +110,10 @@ function action(a, v, z) {
 }
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-a]')
+  if (el?.dataset.a === 'zoomPrint') {
+    el.setAttribute('aria-pressed', String(el.classList.toggle('enlarged')))
+    return
+  }
   if (el && !el.disabled) action(...el.dataset.a.split(':'))
   else if (ev.target.classList.contains('veil')) closePop()
 })

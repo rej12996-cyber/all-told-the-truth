@@ -3,7 +3,7 @@
 const labPaper = (() => {
   const sheets = [
     null,
-    ['六次通行', ['log', 'seal'], gates],
+    ['婚宴照片', ['shotA', 'shotB', 'shotC', 'shotD'], photographs],
     ['三袋过手', ['b', 'c', 'ab', 'f', 'j', 'o'], parcels],
     ['分线试音', ['net', 'fork', 'knob', 'branch'], wires],
     ['套孔试机', ['rule', 'main', 'limit'], punches],
@@ -98,18 +98,24 @@ const labPaper = (() => {
     return modal('试验纸　/　' + title, ele('Sheet', head + body), 'wide')
   }
   function dispatch(a, key, z) {
-    if (a !== 'labSet') return false
-    if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(key) || !Number.isFinite(+z)) return true
+    const photo = N === 1 && ['labShot', 'labSlot', 'labUndo', 'labClear', 'labRemove'].includes(a)
+    if (photo) {
+      if (!sheets[1][1].every(seen)) return true
+    } else {
+      if (a !== 'labSet') return false
+      if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(key) || !Number.isFinite(+z)) return true
+    }
     const body = document.querySelector('#overlay .modalbody')
     const top = body?.scrollTop || 0
     const left = body?.querySelector('.labScroll')?.scrollLeft || 0
     const control = document.activeElement
     const focus = control?.dataset?.lab
       ? '[data-lab="' + control.dataset.lab + '"]'
-      : control?.dataset?.a?.startsWith('labSet:')
+      : (photo || control?.dataset?.a?.startsWith('labSet:')) && control?.dataset?.a
         ? '[data-a="' + control.dataset.a + '"]'
         : null
-    P.lab[key] = +z
+    if (photo) editPhotos(a, key)
+    else P.lab[key] = +z
     save()
     renderPop()
     const now = document.querySelector('#overlay .modalbody')
@@ -122,42 +128,113 @@ const labPaper = (() => {
     return true
   }
 
-  function gates() {
-    const events = [2, 6, 11, 19, 22, 26],
-      signs = [1, 1, -1, 1, -1, -1]
-    const people = C.people.slice(0, 3).map((r) => r[0])
-    let net = [0, 0, 0],
-      known = true
-    const rows = events.map((m, i) => {
-      const who = val('g' + i)
-      if (!who) known = false
-      else net[who - 1] += signs[i]
-      const inside = net.map((v, k) => (v ? chip(people[k] + (v === 1 ? '' : ' × ' + v)) : '')).join('')
-      const time = clock(60 * m, false),
-        until = clock(60 * (events[i + 1] || 30), false)
-      return [
-        pad(i + 1),
-        time,
-        signs[i] > 0 ? '进' : '出',
-        pick('g' + i, ['待定', ...people], time + ' 过闸人'),
-        until,
-        known ? inside || '空' : '—',
-      ]
-    })
-    return (
-      info(
-        '按次序填进出的人。右栏按每人进一次加一、出一次减一，列出这一声之后到下一声之前的净人数。遇到未填的格子，先留空。',
-      ) +
-      table(['孔', '时刻', '方向', '过闸人', '直到', '闸内名单'], rows, 'labGates') +
-      ele(
-        'Strip',
-        people
-          .map((name, k) => {
-            const count = (sgn) => signs.filter((v, i) => v === sgn && val('g' + i) === k + 1).length
-            return chip(name + '　进 ' + count(1) + '　出 ' + count(-1))
-          })
-          .join(''),
+  const letters = ['A', 'B', 'C', 'D']
+  const layout = () => list(4, (i) => P.lab.photos?.[i] || null)
+
+  // Only real changes go onto the undo stack. A selected slot is a cursor,
+  // and is saved with this hypothesis without altering the frozen submission.
+  function editPhotos(a, key) {
+    const p = P.lab,
+      row = layout(),
+      previous = row.slice(),
+      selected = p.photoSlot
+    const history = (p.photoUndo ??= [])
+    if (a === 'labUndo') {
+      if (history.length) p.photos = history.pop()
+      p.photoSlot = null
+      return
+    }
+    if (a === 'labClear') row.fill(null)
+    else if (a === 'labRemove') {
+      if (selected == null) return
+      row[selected] = null
+    } else {
+      const card = a === 'labShot'
+      if (card ? !letters.includes(key) : !/^[0-3]$/.test(key)) return
+      const index = card ? row.indexOf(key) : +key
+      if (index < 0) {
+        const target = selected ?? row.indexOf(null)
+        if (target < 0) return
+        row[target] = key
+      } else if (selected == null) {
+        p.photoSlot = index
+        return
+      } else {
+        ;[row[selected], row[index]] = [row[index], row[selected]]
+      }
+    }
+    p.photoSlot = null
+    if (row.some((v, i) => previous[i] !== v)) {
+      history.push(previous)
+      if (history.length > 64) history.shift()
+      p.photos = row
+    }
+  }
+  function photographs() {
+    const row = layout(),
+      selected = P.lab.photoSlot
+    const slots = row.map((letter, i) => {
+      const active = selected === i
+      return b(
+        '<small>' +
+          ['最早', '第二张', '第三张', '最晚'][i] +
+          '</small><strong>' +
+          (letter || '＋') +
+          '</strong>',
+        'labSlot:' + i,
+        'labPhotoSlot' + (letter ? ' hasPhoto' : '') + (active ? ' labSelected' : ''),
+        'data-slot="' +
+          i +
+          '" data-photo="' +
+          (letter || '') +
+          '" aria-pressed="' +
+          active +
+          '" aria-label="第' +
+          (i + 1) +
+          '格，' +
+          (letter || '空') +
+          '"',
       )
+    })
+    const cards = letters.map((letter) => {
+      const clue = get('shot' + letter),
+        index = row.indexOf(letter)
+      const active = index >= 0 && selected === index
+      return b(
+        '<span class="labShotHead"><span class="labShotPrint">' +
+          letter +
+          '</span><strong>' +
+          esc(clue.title) +
+          '</strong><small>' +
+          (index < 0 ? '待排' : '第 ' + (index + 1) + ' 格') +
+          '</small></span><span class="weddingPrint photo' +
+          letter +
+          '"></span><span class="labShotCopy">' +
+          esc(clue.text) +
+          '</span>',
+        'labShot:' + letter,
+        'labShot' + (active ? ' labSelected' : ''),
+        'aria-pressed="' + active + '" data-shot="' + letter + '"',
+      )
+    })
+    const guidance =
+      selected == null
+        ? '从早到晚依次点照片。重排时，先点一格，再点另一格互换。'
+        : '已选第 ' + (selected + 1) + ' 格。点另一格或照片调换，再点原格取消。'
+    return (
+      ele('PhotoSlots', slots.join('')) +
+      ele(
+        'PhotoTools',
+        '<span aria-live="polite">' +
+          guidance +
+          '</span>' +
+          '<span class="labPhotoActions">' +
+          b('取下', 'labRemove', 'labBtn', selected != null && row[selected] ? '' : 'disabled') +
+          b('撤销', 'labUndo', 'labBtn', P.lab.photoUndo?.length ? '' : 'disabled') +
+          b('清空', 'labClear', 'labBtn', row.some(Boolean) ? '' : 'disabled') +
+          '</span>',
+      ) +
+      ele('Shots', cards.join(''))
     )
   }
 

@@ -57,7 +57,7 @@ function pressPop() {
     return modal(
       '编辑的铅笔稿',
       '<p>' +
-        q.q +
+        redact(q.q) +
         '</p><div class="ask">' +
         q.proof[0]
           .map((id) => '《' + clue(id).title + '》' + (seen(id) ? '' : ' · 去' + C.places[clue(id).at][0]))

@@ -12,7 +12,7 @@ const meta = JSON.parse(fs.readFileSync('package.json')),
 if (process.platform !== 'win32' || process.arch !== 'x64') throw Error('请在 Windows x64 构建')
 fs.copyFileSync('../notebook.html','随身推理册.html')
 fs.mkdirSync('game/art',{recursive:true})
-for (const art of ['rain.png','dawn.png','dusk.png']) fs.copyFileSync('../'+art,'game/art/'+art)
+for (const art of ['rain.png','dawn.png','dusk.png','wedding.png','prints.png']) fs.copyFileSync('../'+art,'game/art/'+art)
 const dest = path.resolve('release', name),
   stage = path.resolve('.stage', 'package')
 const runtime = path.dirname(electron)

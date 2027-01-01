@@ -2,21 +2,30 @@
 // The normal claim list and the submitted trace share the same evidence predicates.
 const traces = {
   '1/0': {
-    label: '六次通行',
-    help: '在试验纸填好六个时刻的过闸人。',
-    read(p, c) {
-      let data = Array.from({ length: 6 }, (_, i) => p.lab['g' + i] - 1)
-      return data.every((i) => i >= 0) ? [data, data.map((i) => c.people[i][0]).join(' → ')] : null
+    label: '婚宴照片',
+    help: '收齐四张婚宴照片，在试验纸上按拍摄时间从早到晚排好。',
+    usesSheet: true,
+    read(p) {
+      const r = p.lab.photos
+      if (!Array.isArray(r) || r.length !== 4 || !['A', 'B', 'C', 'D'].every((x) => r.includes(x))) {
+        return null
+      }
+      return [r.slice(), '从早到晚　' + r.join(' → ')]
     },
-    test: ([a, b, c, d, e, f]) => a === 0 && b === 1 && c === 0 && d === 2 && e === 1 && f === 2,
+    test: (r) => Array.isArray(r) && r.length === 4 && r.join(',') === 'B,D,C,A',
   },
-  '1/1': {
-    label: '压印时间线',
-    help: '在压印间落位，为你认为当时在场的每个人添加覆盖受压时刻的记录。',
+  '1/5': {
+    label: '坠楼现场',
+    help: '在时间线上，把许舟放在你认定的露台上，再把你认为当时也在场的人放上去。每个人的时间都要覆盖 20:18。',
     read(p, c) {
-      return occupants(p, c, 1, 900)
+      const at = p.events.find(
+        (e) => e.who === 1 && [1, 3].includes(e.at) && e.t <= 1080 && 1080 <= e.end,
+      )?.at
+      if (at == null) return null
+      const [ids, text] = occupants(p, c, at, 1080)
+      return [[at, ids], text]
     },
-    test: (r) => r.length === 1 && r[0] === 1,
+    test: ([at, ids]) => at === 3 && ids.length === 2 && ids.includes(1) && ids.includes(2),
   },
   '2/1': {
     label: '三袋终点',
@@ -160,7 +169,7 @@ function displayTrace(i, ans) {
 function tracePop() {
   const rule = traces[traceKey(C, +args[0])],
     result =
-      ['1/0', '2/1', '2/4', '3/3', '4/3', '6/2', '7/1', '7/2'].includes(traceKey(C, +args[0])) &&
+      (rule.usesSheet || ['2/1', '2/4', '3/3', '4/3', '6/2', '7/1', '7/2'].includes(traceKey(C, +args[0]))) &&
       !labPaper.unlocked()
         ? null
         : rule.read(P, C)

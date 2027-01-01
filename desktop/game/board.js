@@ -148,7 +148,7 @@ function boardPop() {
                     ? '<p>' +
                       pad(k + 1) +
                       ' ' +
-                      (a.choice === 'trace' ? esc(a.trace[1]) : C.issues[k].options[a.choice]) +
+                      (a.choice === 'trace' ? esc(a.trace[1]) : redact(C.issues[k].options[a.choice])) +
                       '</p>'
                     : '',
                 )
@@ -163,7 +163,7 @@ function boardPop() {
     return modal(
       '将关联材料用于哪一问？',
       '<p>合并这张假设直接连到的所有材料，保留你的原有引证。</p>' +
-        C.issues.map((x, i) => b(x.q, 'use:' + n.id + ':' + i, 'item')).join(''),
+        C.issues.map((x, i) => b(redact(x.q), 'use:' + n.id + ':' + i, 'item')).join(''),
     )
 }
 function boardAct(a, v, z) {

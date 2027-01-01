@@ -14,12 +14,16 @@ const b = (label, act, cls = '', att = '') =>
 const opts = (arr, id) =>
   arr.map((v, i) => `<option value="${i}" ${i == id ? 'selected' : ''}>${esc(v)}</option>`).join('')
 const art = (i, cls = '') =>
-  `<div aria-hidden="true" class="art ${cls}" style="background-image:url(art/${i > 4 ? 'dawn' : 'dusk'}.png);background-position:${((i - 1) % 2) * 100}% ${Math.floor(((i - 1) % 4) / 2) * 100}%"></div>`
+  i === 1
+    ? '<div aria-hidden="true" class="art weddingArt ' + cls + '"></div>'
+    : `<div aria-hidden="true" class="art ${cls}" style="background-image:url(art/${i > 4 ? 'dawn' : 'dusk'}.png);background-position:${((i - 1) % 2) * 100}% ${Math.floor(((i - 1) % 4) / 2) * 100}%"></div>`
 const digits = '〇一二三四五六七',
   vol = (i) => (i === 7 ? '终 卷' : '卷 ' + digits[i])
 const read = (k) => {
   try {
-    return JSON.parse(window.files ? files.read(String(k)) : localStorage.getItem('tw1.' + k))
+    const data = JSON.parse(window.files ? files.read(String(k)) : localStorage.getItem('tw1.' + k))
+    // Upgrade in memory only. Inspecting or loading a manual slot must never rewrite it.
+    return k === 'prefs' ? data : Logic.migrate(data)
   } catch {
     return null
   }
@@ -126,13 +130,13 @@ function home() {
   return `<main class="home"><div class="rain"></div>
  <section class="titlepage"><div class="eyebrow">${seal} 海汀晚报　·　复核组</div>
  <h1>所有人都<br><span>说了实话<span class="dot">。</span></span></h1>
- <div class="subline"><i></i>${D ? '一九九三年的江水，十年后才退。' : '十六户险失新房。来认错的，住在第一户。'} </div>
+ <div class="subline"><i></i>${D ? '一九九三年的江水，十年后才退。' : '婚宴还没散，新郎从五楼摔了下去。'} </div>
  <div class="startlist">${b((D ? '继续调查' : '开始调查') + ic('ArrowRight'), D ? 'resume' : 'new', 'start')}${D ? b('卷宗目录', 'shelf') + b('重新开始', 'reset') : ''}${b('读取存档', 'slots') + b('操作手册', 'guide') + b('偏好设置', 'settings')}</div></section>
- <footer>海汀市　/　2003 年<span>独立推理游戏　　1.1</span></footer></main>`
+ <footer>海汀市　/　2003 年<span>独立推理游戏　　1.2</span></footer></main>`
 }
 function intro() {
   return `<main class="story briefing"><div class="cover">${art(N)}<div>
- ${N === 1 ? confession() : ''}
+ ${N === 1 ? placeCard() : ''}
  <div>${vol(N)}　/　2003.${C.date}<h1>${C.title}</h1>${C.site}</div>
  ${b(
    ic('Users') +
@@ -193,7 +197,86 @@ function modal(title, body, cls = '') {
   return `<div class="veil"><div role="dialog" aria-label="${esc(title)}" class="modal ${cls}"><div class="modalhead row spread"><h2>${title}</h2>${ib('X', 'close', '关闭')}</div><div class="modalbody scroll">${body}</div></div></div>`
 }
 const act = (t, x) => b(t + ic('ArrowRight'), x, 'primary')
+const legacyButton = (from) => (D?.legacyFirst ? b('《一寸红》旧笔记', 'oldNotes:' + from, 'outline') : '')
+function legacyNotes() {
+  const old = D.legacyFirst.journal
+  // These labels describe the original records, not the current case.
+  const labels = {
+    log: '走纸上的六声',
+    seal: '内间清场簿',
+    tea: '给他挪了个位',
+    bag: '褪色的提包',
+    press: '没有电线的机子',
+    tick: '受压纸带',
+    sole: '工时津贴的底联',
+    red: '一只绯红的袖子',
+    look: '窗框里的两台机件',
+    wall: '铅板隔墙',
+    film: '同高度的试片',
+    rain: '五副袖套',
+    sample: '十六扇窗',
+    order: '红黑分印委托单',
+    trace: '从进纸到开匣',
+    plates: '双床联动图',
+    needle: '行程针的阶梯',
+    cal: '校零时的拓条',
+    patrol: '夜班长镜头',
+    walk: '两段双向折返栏',
+    clock: '吊篮检修单',
+    cover: '替他挡一挡',
+    paper: '你印的时候，看得见那条红线吗？',
+    black: '两种灯色',
+    will: '修船牌照背面',
+    rent: '退回的章',
+    fork: '认得北吗',
+    dust: '隔墙听声',
+    tag: '封场签字',
+    x: '洪线图的背衬',
+  }
+  const names = ['唐梅', '祝平', '戚惟', '沈舟', '伍雁']
+  const sites = ['单人闸', '压印间', '折廊', '移版台', '描图窗', '签样亭']
+  const time = (s) => '19:' + pad(Math.floor(s / 60)) + ':' + pad(s % 60)
+  const note = (title, body) =>
+    body
+      ? '<h3>' +
+        esc(title) +
+        '</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">' +
+        esc(body) +
+        '</p>'
+      : ''
+  const part = (title, text) => (text ? '<div class="division">' + title + '</div>' + text : '')
+  const planNotes = (p) => {
+    const cards = p.nodes.filter((n) => !n.ref).map((n) => note(n.title, n.body || '（仅标题）'))
+    const tracks = p.events.map((e) =>
+      note(names[e.who] + ' · ' + sites[e.at] + '　' + time(e.t) + ' – ' + time(e.end), e.note),
+    )
+    return note('随手记', p.notes) + cards.join('') + tracks.join('') + note('待记录的动作', p.memo)
+  }
+  const plans = old.plans.map(planNotes)
+  const printed = old.printed && planNotes(old.printed)
+  const remarks = Object.entries(old.remarks)
+    .map(([id, text]) => note(labels[id] || id, text))
+    .join('')
+  const body =
+    part('材料边注', remarks) +
+    part('假说甲', plans[0]) +
+    part('假说乙', plans[1]) +
+    (printed && !plans.includes(printed) ? part('交稿时的笔记', printed) : '')
+  return modal(
+    '《一寸红》旧笔记',
+    '<div class="row spread"><small>' +
+      (old.done ? '已结案' : '未结案') +
+      '　·　已收录 ' +
+      old.seen.length +
+      ' 件材料</small>' +
+      b('返回', args[0] === 'jot' ? 'jot' : 'slots', 'outline') +
+      '</div>' +
+      (body || '<p>这份旧存档里没有留下笔记。</p>'),
+    'reading',
+  )
+}
 function menuPop() {
+  if (popup === 'oldNotes' && D?.legacyFirst) return legacyNotes()
   if (popup === 'jot')
     return modal(
       '随手记　/　假说' + (J.active ? '乙' : '甲'),
@@ -201,6 +284,7 @@ function menuPop() {
         esc(P.notes) +
         '</textarea><div class="row spread">' +
         b('查看另一页', 'otherNotes', 'outline') +
+        legacyButton('jot') +
         b('合上', 'close', 'primary') +
         '</div>',
     )
@@ -251,12 +335,15 @@ function menuPop() {
   if (popup === 'slots')
     return modal(
       '存档与读档',
-      ['auto', 1, 2, 3]
-        .map((k, i) => {
-          const r = read(k)
-          return `<div class="slot"><div><small>${i ? '快照 0' + i : '自动保存'}</small><h3>${r ? G[r.current].title : '空白'}</h3>${r ? new Date(r.updated).toLocaleString('zh-CN') : ''}</div><div class="row">${D && i ? b('写入', 'write:' + i, 'outline') : ''}${r ? b('读取', 'read:' + k, 'primary') : ''}</div></div>`
-        })
-        .join('') + '<p>读取后会从这份进度继续自动保存。</p>',
+      legacyButton('slots') +
+        ['auto', 1, 2, 3]
+          .map((k, i) => {
+            const r = read(k)
+            const legacy = r?.legacyFirst?.notify ? '　·　原第一卷《一寸红》' : ''
+            return `<div class="slot"><div><small>${i ? '快照 0' + i : '自动保存'}${legacy}</small><h3>${r ? G[r.current].title : '空白'}</h3>${r ? new Date(r.updated).toLocaleString('zh-CN') : ''}</div><div class="row">${D && i ? b('写入', 'write:' + i, 'outline') : ''}${r ? b('读取', 'read:' + k, 'primary') : ''}</div></div>`
+          })
+          .join('') +
+        '<p>读取后会从这份进度继续自动保存。</p>',
     )
   if (popup === 'help')
     return modal(
@@ -333,5 +420,18 @@ function enter(i, k) {
   D.current = +i
   setContext()
   state = {}
-  go(k || (!(J.seen.length || J.asked?.length) ? 'intro' : 'field'))
+  const old = D.legacyFirst
+  const notify = old?.notify
+  if (notify) old.notify = false
+  // A carried-over survey record is not a visit to the new first case.
+  // An explicit destination (e.g. recovering it from the finale) takes priority.
+  const firstVisit = N === 1 && old?.showIntro && !k
+  if (firstVisit) old.showIntro = false
+  const hasClues = firstVisit ? J.seen.some((id) => id !== 'x') : J.seen.length
+  const start = !J.done && !J.asked?.length && !hasClues
+  go(k || (start ? 'intro' : 'field'))
+  if (notify) {
+    const message = D.cases[2] ? '第一卷换了新案，后续进度已保留。' : '第一卷换了新案。'
+    toast(message + '点「存档与读档」可看《一寸红》的笔记。')
+  }
 }
